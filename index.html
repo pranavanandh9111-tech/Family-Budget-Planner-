@@ -1,0 +1,440 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family Budget</title>
+<style>
+:root{
+ --ink:#1d2b2a;--bg:#eef3f1;--line:#c9d6d1;
+ --leaf:#2f6b4f;--gold:#f2b01e;--chili:#b8321f;--sky:#3d7a9c;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:linear-gradient(135deg,#eef3f1,#dcebe4,#f6f2e8);
+ background-size:300% 300%;animation:bgMove 16s ease infinite;
+ color:var(--ink);font:16px/1.5 system-ui,"Noto Sans",sans-serif;
+}
+@keyframes bgMove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+header{
+ display:flex;justify-content:space-between;align-items:center;gap:12px;
+ padding:20px 5vw;border-bottom:2px solid var(--ink);
+ background:rgba(255,255,255,.65);backdrop-filter:blur(12px);
+ animation:slideDown .7s ease both;
+}
+h1{margin:0;font-size:1.7rem;letter-spacing:-.02em}
+h2{font-size:1.2rem;margin:0 0 10px}
+main{max-width:760px;margin:0 auto;padding:0 5vw 60px}
+section{padding:24px 0;border-bottom:1px solid var(--line);animation:fadeUp .7s ease both}
+section:nth-child(2){animation-delay:.15s}
+section:nth-child(3){animation-delay:.3s}
+.grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+ gap:14px;margin-bottom:16px;
+}
+label span{display:block;font-size:.9rem;margin-bottom:4px}
+input,textarea,select{
+ width:100%;font:inherit;padding:10px;border:1.5px solid var(--ink);
+ border-radius:9px;background:#fff;color:var(--ink);
+ transition:border-color .25s,box-shadow .25s,transform .25s;
+}
+input:focus,textarea:focus,select:focus{
+ outline:none;border-color:var(--leaf);box-shadow:0 0 0 4px rgba(47,107,79,.13);
+}
+select{width:auto}
+button{
+ font:inherit;font-weight:600;padding:11px 20px;background:var(--ink);
+ color:#fff;border:0;border-radius:9px;cursor:pointer;margin-top:10px;
+ transition:transform .25s,background .25s,box-shadow .25s;
+}
+button:hover{background:var(--leaf);transform:translateY(-3px);box-shadow:0 7px 18px #1d2b2a25}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.55;cursor:wait;transform:none}
+button.sm{margin:0;padding:10px 14px}
+button.erase{
+ background:#a52b2b;margin:0;padding:7px 11px;font-size:.85rem;
+}
+button.erase:hover{background:#d12626}
+.field{display:flex;flex-direction:column;gap:6px}
+.field-actions{display:flex;align-items:center;gap:8px}
+.field-actions input{min-width:0;flex:1}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.bar{display:flex;height:56px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff}
+.bar i{display:block;width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+#b1{background:var(--sky)}#b2{background:var(--gold)}#b3{background:var(--leaf)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin:10px 0}
+.legend b{font-size:1.2rem}
+.legend em,.lim em{font-style:normal}
+#advice{padding:10px 14px;border-inline-start:5px solid var(--leaf);background:#fff;margin:14px 0;border-radius:7px;animation:fadeUp .5s ease}
+#advice.tight{border-color:var(--gold)}
+#advice.bad{border-color:var(--chili)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row input{width:120px}
+.meter{height:10px;background:var(--line);margin-top:10px;border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--leaf);width:0;transition:width 1s ease}
+#totals{display:flex;gap:22px;flex-wrap:wrap;margin:16px 0;font-size:1.1rem}
+#totals b{font-size:1.5rem}
+ul{list-style:none;padding:0;margin:0}
+li{
+ display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);
+ align-items:center;animation:fadeUp .35s ease both;
+}
+li .n{flex:1}
+li .x{background:none;color:var(--chili);padding:2px 8px;margin:0}
+details{margin-top:12px}
+summary{cursor:pointer}
+#eraseStatus{min-height:24px;font-size:.9rem;color:var(--leaf);margin-top:8px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-25px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{transform:scale(.92);opacity:.4}70%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+@media(max-width:500px){
+ header{padding:16px 4vw}h1{font-size:1.3rem}
+ main{padding-left:4vw;padding-right:4vw}
+ button{padding:10px 14px}.row{gap:7px}
+ .field-actions{gap:5px}
+ button.erase{padding:7px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<header>
+<h1 id="t_title"></h1>
+<select id="lang" aria-label="Language"></select>
+</header>
+<main>
+<section id="setup">
+<div class="grid">
+ <div class="field">
+  <label for="inc"><span id="t_inc"></span></label>
+  <div class="field-actions">
+   <input id="inc" type="number" min="0">
+   <button class="erase" data-clear="inc" type="button">Erase</button>
+  </div>
+ </div>
+ <div class="field">
+  <label for="bal"><span id="t_bal"></span></label>
+  <div class="field-actions">
+   <input id="bal" type="number" min="0">
+   <button class="erase" data-clear="bal" type="button">Erase</button>
+  </div>
+ </div>
+ <div class="field">
+  <label for="fix"><span id="t_fix"></span></label>
+  <div class="field-actions">
+   <input id="fix" type="number" min="0">
+   <button class="erase" data-clear="fix" type="button">Erase</button>
+  </div>
+ </div>
+ <div class="field">
+  <label for="mem"><span id="t_mem"></span></label>
+  <div class="field-actions">
+   <input id="mem" type="number" min="1" value="4">
+   <button class="erase" data-clear="mem" type="button">Erase</button>
+  </div>
+ </div>
+</div>
+<button id="make"></button>
+<p id="eraseStatus" aria-live="polite"></p>
+</section>
+
+<section id="plan" hidden>
+<div class="bar"><i id="b1"></i><i id="b2"></i><i id="b3"></i></div>
+<div class="legend">
+ <span><b id="v1"></b> <em id="t_need"></em></span>
+ <span><b id="v2"></b> <em id="t_want"></em></span>
+ <span><b id="v3"></b> <em id="t_sav"></em></span>
+</div>
+<p id="advice"></p>
+<p class="lim"><em id="t_lim"></em> <b id="limv"></b></p>
+<div class="row">
+ <span id="t_spent"></span><b id="spentv"></b>
+ <input id="amt" type="number" min="0" placeholder="₹">
+ <button id="addspend" class="sm"></button>
+</div>
+<div class="meter"><i id="spmeter"></i></div>
+</section>
+
+<section id="usage">
+<h2 id="t_use"></h2>
+<textarea id="txt" rows="3"></textarea>
+<button id="est"></button>
+<details>
+ <summary id="t_key"></summary>
+ <input id="key" type="password" placeholder="sk-ant-...">
+</details>
+<div id="totals"></div>
+<ul id="log"></ul>
+</section>
+</main>
+
+<script>
+const KEYS="title inc bal fix mem make need want sav spent add use hint est today ok tight def lim key".split(" ");
+const L={
+en:["English","Family Budget","Monthly income","Balance now","Fixed bills (rent, EMI, fees)","Family members","Make my budget","Needs","Wants","Savings","Spent this month","Add","Daily usage","e.g. ran dishwasher once, drank 3 water bottles, AC 4 hours","Estimate & save","Today","Your plan is healthy. Keep saving.","Tight month: trim wants first.","Fixed bills exceed income. Cut costs or raise income.","Daily limit","Claude API key (optional)"],
+ta:["தமிழ்","குடும்ப பட்ஜெட்","மாத வருமானம்","தற்போதைய இருப்பு","நிலையான செலவுகள் (வாடகை, EMI, கட்டணம்)","குடும்ப உறுப்பினர்கள்","பட்ஜெட் உருவாக்கு","தேவைகள்","விருப்பங்கள்","சேமிப்பு","இந்த மாத செலவு","சேர்","தினசரி பயன்பாடு","எ.கா. டிஷ்வாஷர் ஒரு முறை, 3 பாட்டில் தண்ணீர், AC 4 மணி","மதிப்பிட்டு சேமி","இன்று","உங்கள் திட்டம் நன்றாக உள்ளது. சேமிப்பைத் தொடருங்கள்.","இறுக்கமான மாதம்: முதலில் விருப்பச் செலவைக் குறையுங்கள்.","நிலையான செலவு வருமானத்தை மீறுகிறது. செலவைக் குறையுங்கள்.","தினசரி வரம்பு","Claude API விசை (விருப்பம்)"],
+hi:["हिन्दी","पारिवारिक बजट","मासिक आय","अभी की बचत राशि","तय खर्च (किराया, EMI, फीस)","परिवार के सदस्य","मेरा बजट बनाएँ","ज़रूरतें","इच्छाएँ","बचत","इस माह का खर्च","जोड़ें","दैनिक उपयोग","जैसे: एक बार डिशवॉशर चलाया, 3 बोतल पानी पिया, AC 4 घंटे","अनुमान लगाएँ और सहेजें","आज","आपकी योजना ठीक है। बचत जारी रखें।","तंग महीना: पहले इच्छाओं का खर्च घटाएँ।","तय खर्च आय से ज़्यादा है। खर्च घटाएँ या आय बढ़ाएँ।","दैनिक सीमा","Claude API कुंजी (वैकल्पिक)"],
+te:["తెలుగు","కుటుంబ బడ్జెట్","నెలవారీ ఆదాయం","ప్రస్తుత నిల్వ","స్థిర ఖర్చులు (అద్దె, EMI, ఫీజులు)","కుటుంబ సభ్యులు","బడ్జెట్ తయారు చేయి","అవసరాలు","కోరికలు","పొదుపు","ఈ నెల ఖర్చు","జోడించు","రోజువారీ వినియోగం","ఉదా: డిష్‌వాషర్ ఒకసారి, 3 బాటిళ్ల నీళ్లు, AC 4 గంటలు","అంచనా వేసి సేవ్ చేయి","ఈ రోజు","మీ ప్లాన్ బాగుంది. పొదుపు కొనసాగించండి.","కష్టమైన నెల: ముందు కోరికల ఖర్చు తగ్గించండి.","స్థిర ఖర్చులు ఆదాయాన్ని మించాయి. ఖర్చు తగ్గించండి.","రోజువారీ పరిమితి","Claude API కీ (ఐచ్ఛికం)"],
+kn:["ಕನ್ನಡ","ಕುಟುಂಬ ಬಜೆಟ್","ಮಾಸಿಕ ಆದಾಯ","ಈಗಿನ ಬ್ಯಾಲೆನ್ಸ್","ನಿಗದಿತ ಖರ್ಚು (ಬಾಡಿಗೆ, EMI, ಶುಲ್ಕ)","ಕುಟುಂಬ ಸದಸ್ಯರು","ಬಜೆಟ್ ಮಾಡಿ","ಅಗತ್ಯಗಳು","ಆಸೆಗಳು","ಉಳಿತಾಯ","ಈ ತಿಂಗಳ ಖರ್ಚು","ಸೇರಿಸಿ","ದೈನಂದಿನ ಬಳಕೆ","ಉದಾ: ಡಿಶ್‌ವಾಶರ್ ಒಮ್ಮೆ, 3 ಬಾಟಲ್ ನೀರು, AC 4 ಗಂಟೆ","ಅಂದಾಜಿಸಿ ಉಳಿಸಿ","ಇಂದು","ನಿಮ್ಮ ಯೋಜನೆ ಚೆನ್ನಾಗಿದೆ. ಉಳಿತಾಯ ಮುಂದುವರಿಸಿ.","ಬಿಗಿ ತಿಂಗಳು: ಮೊದಲು ಆಸೆಗಳ ಖರ್ಚು ಕಡಿಮೆ ಮಾಡಿ.","ನಿಗದಿತ ಖರ್ಚು ಆದಾಯ ಮೀರಿದೆ. ಖರ್ಚು ಕಡಿಮೆ ಮಾಡಿ.","ದೈನಂದಿನ ಮಿತಿ","Claude API ಕೀ (ಐಚ್ಛಿಕ)"],
+ml:["മലയാളം","കുടുംബ ബജറ്റ്","പ്രതിമാസ വരുമാനം","ഇപ്പോഴത്തെ ബാലൻസ്","സ്ഥിര ചെലവുകൾ (വാടക, EMI, ഫീസ്)","കുടുംബാംഗങ്ങൾ","ബജറ്റ് ഉണ്ടാക്കുക","ആവശ്യങ്ങൾ","ആഗ്രഹങ്ങൾ","സമ്പാദ്യം","ഈ മാസത്തെ ചെലവ്","ചേർക്കുക","ദൈനംദിന ഉപയോഗം","ഉദാ: ഡിഷ്‌വാഷർ ഒരിക്കൽ, 3 ബോട്ടിൽ വെള്ളം, AC 4 മണിക്കൂർ","കണക്കാക്കി സേവ് ചെയ്യുക","ഇന്ന്","നിങ്ങളുടെ പ്ലാൻ നല്ലതാണ്. സമ്പാദ്യം തുടരൂ.","ഞെരുക്കമുള്ള മാസം: ആദ്യം ആഗ്രഹച്ചെലവ് കുറയ്ക്കൂ.","സ്ഥിര ചെലവ് വരുമാനത്തേക്കാൾ കൂടുതൽ. ചെലവ് കുറയ്ക്കൂ.","ദിവസ പരിധി","Claude API കീ (ഐച്ഛികം)"],
+bn:["বাংলা","পারিবারিক বাজেট","মাসিক আয়","বর্তমান ব্যালেন্স","নির্দিষ্ট খরচ (ভাড়া, EMI, ফি)","পরিবারের সদস্য","বাজেট বানান","প্রয়োজন","ইচ্ছা","সঞ্চয়","এ মাসের খরচ","যোগ করুন","দৈনিক ব্যবহার","যেমন: একবার ডিশওয়াশার, 3 বোতল জল, AC 4 ঘণ্টা","অনুমান করে সেভ করুন","আজ","আপনার পরিকল্পনা ভালো। সঞ্চয় চালিয়ে যান।","টানাটানির মাস: আগে ইচ্ছার খরচ কমান।","নির্দিষ্ট খরচ আয়ের চেয়ে বেশি। খরচ কমান।","দৈনিক সীমা","Claude API কী (ঐচ্ছিক)"],
+mr:["मराठी","कौटुंबिक बजेट","मासिक उत्पन्न","सध्याची शिल्लक","ठरलेले खर्च (भाडे, EMI, फी)","कुटुंबातील सदस्य","माझे बजेट बनवा","गरजा","इच्छा","बचत","या महिन्याचा खर्च","जोडा","दैनंदिन वापर","उदा: एकदा डिशवॉशर, 3 बाटल्या पाणी, AC 4 तास","अंदाज करा आणि जतन करा","आज","तुमची योजना चांगली आहे. बचत सुरू ठेवा.","तंग महिना: आधी इच्छांचा खर्च कमी करा.","ठरलेला खर्च उत्पन्नापेक्षा जास्त आहे. खर्च कमी करा.","दैनिक मर्यादा","Claude API की (ऐच्छिक)"],
+gu:["ગુજરાતી","પારિવારિક બજેટ","માસિક આવક","હાલની બાકી રકમ","નક્કી ખર્ચ (ભાડું, EMI, ફી)","પરિવારના સભ્યો","મારું બજેટ બનાવો","જરૂરિયાતો","ઇચ્છાઓ","બચત","આ મહિનાનો ખર્ચ","ઉમેરો","દૈનિક ઉપયોગ","દા.ત. એકવાર ડિશવોશર, 3 બોટલ પાણી, AC 4 કલાક","અંદાજ કરો અને સાચવો","આજે","તમારી યોજના સારી છે. બચત ચાલુ રાખો.","ખેંચતાણનો મહિનો: પહેલાં ઇચ્છાઓનો ખર્ચ ઘટાડો.","નક્કી ખર્ચ આવક કરતાં વધુ છે. ખર્ચ ઘટાડો.","દૈનિક મર્યાદા","Claude API કી (વૈકલ્પિક)"],
+pa:["ਪੰਜਾਬੀ","ਪਰਿਵਾਰਕ ਬਜਟ","ਮਹੀਨਾਵਾਰ ਆਮਦਨ","ਮੌਜੂਦਾ ਬਕਾਇਆ","ਤੈਅ ਖਰਚੇ (ਕਿਰਾਇਆ, EMI, ਫੀਸ)","ਪਰਿਵਾਰ ਦੇ ਮੈਂਬਰ","ਮੇਰਾ ਬਜਟ ਬਣਾਓ","ਲੋੜਾਂ","ਇੱਛਾਵਾਂ","ਬੱਚਤ","ਇਸ ਮਹੀਨੇ ਦਾ ਖਰਚ","ਜੋੜੋ","ਰੋਜ਼ਾਨਾ ਵਰਤੋਂ","ਜਿਵੇਂ: ਇੱਕ ਵਾਰ ਡਿਸ਼ਵਾਸ਼ਰ, 3 ਬੋਤਲ ਪਾਣੀ, AC 4 ਘੰਟੇ","ਅੰਦਾਜ਼ਾ ਲਾਓ ਤੇ ਸੰਭਾਲੋ","ਅੱਜ","ਤੁਹਾਡੀ ਯੋਜਨਾ ਠੀਕ ਹੈ। ਬੱਚਤ ਜਾਰੀ ਰੱਖੋ।","ਤੰਗੀ ਦਾ ਮਹੀਨਾ: ਪਹਿਲਾਂ ਇੱਛਾਵਾਂ ਦਾ ਖਰਚ ਘਟਾਓ।","ਤੈਅ ਖਰਚੇ ਆਮਦਨ ਤੋਂ ਵੱਧ ਹਨ। ਖਰਚ ਘਟਾਓ।","ਰੋਜ਼ਾਨਾ ਹੱਦ","Claude API ਕੁੰਜੀ (ਵਿਕਲਪਿਕ)"],
+ur:["اردو","خاندانی بجٹ","ماہانہ آمدنی","موجودہ رقم","مقررہ اخراجات (کرایہ، EMI، فیس)","خاندان کے افراد","میرا بجٹ بنائیں","ضروریات","خواہشات","بچت","اس ماہ کا خرچ","شامل کریں","روزانہ استعمال","مثلاً: ایک بار ڈش واشر، 3 بوتل پانی، AC 4 گھنٹے","اندازہ لگائیں اور محفوظ کریں","آج","آپ کا منصوبہ ٹھیک ہے۔ بچت جاری رکھیں۔","تنگ مہینہ: پہلے خواہشات کا خرچ کم کریں۔","مقررہ اخراجات آمدنی سے زیادہ ہیں۔ خرچ کم کریں۔","روزانہ حد","Claude API کی (اختیاری)"],
+es:["Español","Presupuesto familiar","Ingreso mensual","Saldo actual","Gastos fijos (alquiler, cuotas, matrículas)","Miembros de la familia","Crear mi presupuesto","Necesidades","Deseos","Ahorro","Gastado este mes","Añadir","Uso diario","p. ej. usé el lavavajillas una vez, bebí 3 botellas de agua, aire 4 horas","Estimar y guardar","Hoy","Tu plan va bien. Sigue ahorrando.","Mes ajustado: recorta primero los deseos.","Los gastos fijos superan los ingresos. Reduce gastos.","Límite diario","Clave API de Claude (opcional)"],
+fr:["Français","Budget familial","Revenu mensuel","Solde actuel","Charges fixes (loyer, crédits, frais)","Membres de la famille","Créer mon budget","Besoins","Envies","Épargne","Dépensé ce mois-ci","Ajouter","Consommation du jour","ex. lave-vaisselle une fois, bu 3 bouteilles d'eau, clim 4 heures","Estimer et enregistrer","Aujourd'hui","Votre plan est sain. Continuez d'épargner.","Mois serré : réduisez d'abord les envies.","Les charges fixes dépassent le revenu. Réduisez les dépenses.","Limite quotidienne","Clé API Claude (facultatif)"],
+ar:["العربية","ميزانية الأسرة","الدخل الشهري","الرصيد الحالي","المصاريف الثابتة (إيجار، أقساط، رسوم)","أفراد الأسرة","أنشئ ميزانيتي","الاحتياجات","الرغبات","المدخرات","المصروف هذا الشهر","إضافة","الاستهلاك اليومي","مثال: شغّلت غسالة الصحون مرة، شربت 3 زجاجات ماء، مكيف 4 ساعات","قدّر واحفظ","اليوم","خطتك جيدة. واصل الادخار.","شهر ضيق: قلّل الرغبات أولاً.","المصاريف الثابتة تتجاوز الدخل. قلّل المصروفات.","الحد اليومي","مفتاح Claude API (اختياري)"],
+id:["Bahasa Indonesia","Anggaran Keluarga","Pendapatan bulanan","Saldo saat ini","Tagihan tetap (sewa, cicilan, biaya)","Anggota keluarga","Buat anggaran saya","Kebutuhan","Keinginan","Tabungan","Pengeluaran bulan ini","Tambah","Pemakaian harian","mis. pakai mesin cuci piring sekali, minum 3 botol air, AC 4 jam","Perkirakan & simpan","Hari ini","Rencana Anda sehat. Terus menabung.","Bulan ketat: kurangi keinginan dulu.","Tagihan tetap melebihi pendapatan. Kurangi pengeluaran.","Batas harian","Kunci API Claude (opsional)"]
+};
+const RTL=["ar","ur"];
+</script>
+
+<script>
+const ITEMS=[
+{e:"🧺",k:"water",per:60,re:/washing machine|laundry|clothes|துணி|कपड़े|బట్టలు|ಬಟ್ಟೆ|വസ്ത്ര|কাপড়|कपडे|કપડાં|ਕੱਪੜੇ|کپڑے|lavadora|ropa|lessive|linge|mesin cuci|غسالة/i},
+{e:"🍽️",k:"water",per:15,re:/dishwasher|dishes|பாத்திர|டிஷ்|बर्तन|डिशवॉशर|గిన్నె|డిష్|ಪಾತ್ರೆ|ഡിഷ്|বাসন|ভांडी|વાસણ|ભાંડ|برتن|lavavajillas|platos|vaisselle|lave-vaisselle|piring|الصحون/i},
+{e:"🚿",k:"water",per:20,re:/shower|bath|bucket|குளி|நீராட|नहा|స్నాన|ಸ್ನಾನ|കുളി|স্নান|आंघोळ|સ્નાન|ਨਹਾ|نہا|ducha|baño|douche|bain|mandi|استحمام/i},
+{e:"🍶",k:"water",per:1,re:/bottle|பாட்டில்|बोतल|బాటిల్|సీసా|ಬಾಟಲ್|ബോട്ടിൽ|বোতল|बाटली|બોટલ|ਬੋਤਲ|بوتل|botella|bouteille|botol|زجاجة|زجاجات/i},
+{e:"🥛",k:"water",per:.25,re:/glass|டம்ளர்|கிளாஸ்|गिलास|గ్లాస్|ಗ್ಲಾಸ್|ഗ്ലാസ്|গ্লাস|ग્લાસ|ગ્લાસ|ਗਲਾਸ|گلاس|vaso|verre|gelas|كوب|أكواب/i},
+{e:"🚽",k:"water",per:6,re:/flush|toilet|கழிவறை|शौचालय|టాయిలెట్|ಶೌಚ|ടോയ്‌ലറ്റ്|টয়লেট|ટોયલેટ|ਪਖਾਨਾ|ٹوائلٹ|inodoro|chasse|toilette|مرحاض/i},
+{e:"❄️",k:"kWh",per:1.5,re:/(^|\W)ac(\W|$)|aircon|ஏசி|एसी|ఏసీ|ಎಸಿ|എസി|এসি|એસી|ਏਸੀ|اے سی|aire|clim|مكيف/i},
+{e:"🌀",k:"kWh",per:.075,re:/fan|விசிறி|பேன்|पंखा|ఫ్యాన్|ಫ್ಯಾನ್|ഫാൻ|ফ্যান|પંખો|ਪੱਖਾ|پنکھا|ventilador|ventilateur|kipas|مروحة/i},
+{e:"♨️",k:"kWh",per:2,re:/geyser|heater|water heater|ஹீட்டர்|கீசர்|गीज़र|గీజర్|ಗೀಸರ್|ഗീസർ|গিজার|ગીઝર|ਗੀਜ਼ਰ|گیزر|calentador|chauffe|pemanas|سخان/i},
+{e:"📺",k:"kWh",per:.1,re:/(^|\W)tv(\W|$)|television|டிவி|टीवी|టీవీ|ಟಿವಿ|ടിവി|টিভি|ટીવી|ٹی وی|tele|télé|تلفاز/i},
+{e:"🔥",k:"gas kg",per:.2,re:/cook|gas|சமை|खाना|వంట|ಅಡುಗೆ|പാചക|রান্না|स्वयंपाक|રસોઈ|ਖਾਣਾ|کھانا|cocin|cuisin|masak|طبخ/i}
+];
+const NUM={one:1,a:1,an:1,once:1,two:2,twice:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,half:.5,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5};
+const DIG={"০":0,"১":1,"২":2,"৩":3,"৪":4,"৫":5,"৬":6,"७":7,"०":0,"१":1,"२":2,"३":3,"४":4,"५":5,"६":6,"৭":7,"৮":8,"৯":9,"௧":1,"௨":2,"௩":3,"௪":4,"௫":5,"٠":0,"١":1,"٢":2,"٣":3,"٤":4,"٥":5,"٦":6,"٧":7,"٨":8,"٩":9};
+function norm(s){return s.replace(/[০-৯०-९௧-௯٠-٩]/g,c=>DIG[c]??c)}
+function findNum(seg){
+ const m=norm(seg).match(/\d+(\.\d+)?/);
+ if(m)return parseFloat(m[0]);
+ for(const w of seg.toLowerCase().split(/\s+/)){if(NUM[w]!==undefined)return NUM[w]}
+ return 1;
+}
+function estimateLocal(text){
+ const out=[];
+ for(const seg of text.split(/[,;.\n&]|\band\b|\by\b|\bet\b|\bdan\b|और|மற்றும்|و/i)){
+  const s=seg.trim();if(!s)continue;
+  const it=ITEMS.find(i=>i.re.test(s));if(!it)continue;
+  out.push({label:s,emoji:it.e,kind:it.k,amount:+(findNum(s)*it.per).toFixed(2)});
+ }
+ return out;
+}
+async function estimateAI(text,key,lang){
+ const r=await fetch("https://api.anthropic.com/v1/messages",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+  body:JSON.stringify({
+   model:"claude-sonnet-5-5",max_tokens:1000,
+   messages:[{role:"user",content:"A family describes home usage in language code '"+lang+"'. Estimate each activity using typical household values (water in litres, electricity in kWh, cooking gas in kg). Reply ONLY with a JSON array of {\"label\":short text,\"emoji\":one emoji,\"kind\":\"water\"|\"kWh\"|\"gas kg\",\"amount\":number}. Text: "+text}]
+  })
+ });
+ if(!r.ok)throw new Error("AI request failed");
+ const d=await r.json();
+ const t=d.content.map(c=>c.text||"").join("").replace(/```json|```/g,"").trim();
+ return JSON.parse(t);
+}
+</script>
+
+<script>
+const $=id=>document.getElementById(id);
+let S={};
+try{S=JSON.parse(localStorage.getItem("fbp")||"{}")}catch(e){S={}}
+S.log=S.log||[];
+S.spent=S.spent||0;
+S.lang=S.lang||(navigator.language||"en").slice(0,2);
+if(!L[S.lang])S.lang="en";
+const save=()=>localStorage.setItem("fbp",JSON.stringify(S));
+const t=k=>L[S.lang][KEYS.indexOf(k)+1];
+const money=n=>Math.round(n).toLocaleString(S.lang==="en"?"en-IN":S.lang);
+const today=()=>new Date().toISOString().slice(0,10);
+
+function texts(){
+ document.documentElement.lang=S.lang;
+ document.documentElement.dir=RTL.includes(S.lang)?"rtl":"ltr";
+ const m={title:"title",inc:"inc",bal:"bal",fix:"fix",mem:"mem",need:"need",want:"want",sav:"sav",spent:"spent",use:"use",lim:"lim",key:"key"};
+ for(const k in m)$("t_"+k).textContent=t(m[k]);
+ $("make").textContent=t("make");
+ $("addspend").textContent=t("add");
+ $("est").textContent=t("est");
+ $("txt").placeholder=t("hint");
+ document.title=t("title");
+ if(S.plan)plan();
+ renderLog();
+}
+
+function plan(){
+ const I=+S.inc||0,F=+S.fix||0;
+ const days=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate();
+ let need=Math.max(I*.5,F);
+ let rest=Math.max(I-need,0);
+ let want=need>I*.5?rest*.6:I*.3;
+ let sav=need>I*.5?rest*.4:I*.2;
+ const share=[need,want,sav].map(x=>I?x/I*100:0);
+ [["b1",0],["b2",1],["b3",2]].forEach(([id,i])=>{$(id).style.width=share[i]+"%"});
+ $("v1").textContent="₹"+money(need);
+ $("v2").textContent="₹"+money(want);
+ $("v3").textContent="₹"+money(sav);
+ const free=Math.max(need-F,0)+want;
+ const lim=free/days;
+ S.limit=lim;
+ $("limv").textContent="₹"+money(lim);
+ const a=$("advice");
+ const cls=F>I?"bad":(F>I*.5?"tight":"");
+ a.className=cls;
+ a.textContent=t(F>I?"def":F>I*.5?"tight":"ok");
+ $("plan").hidden=false;
+ const pct=Math.min(100,S.spent/Math.max(free,1)*100);
+ $("spentv").textContent="₹"+money(S.spent);
+ $("spmeter").style.width=pct+"%";
+ $("spmeter").style.background=pct>90?"var(--chili)":"var(--leaf)";
+ $("plan").style.animation="none";
+ void $("plan").offsetWidth;
+ $("plan").style.animation="pop .5s ease";
+}
+
+function renderLog(){
+ const day=S.log.filter(x=>x.d===today());
+ const sum={};
+ day.forEach(x=>sum[x.kind]=(sum[x.kind]||0)+x.amount);
+ $("totals").innerHTML=`<span>${t("today")}</span>`;
+ Object.entries(sum).forEach(([k,v])=>{
+  const span=document.createElement("span");
+  const b=document.createElement("b");
+  b.textContent=+v.toFixed(1);
+  span.append(b,document.createTextNode(" "+(k==="water"?"L":k)));
+  $("totals").append(span);
+ });
+ const ul=$("log");
+ ul.innerHTML="";
+ S.log.slice().reverse().slice(0,30).forEach(x=>{
+  const li=document.createElement("li");
+  const emoji=document.createElement("span");
+  const name=document.createElement("span");
+  const amount=document.createElement("b");
+  const del=document.createElement("button");
+  emoji.textContent=x.emoji||"•";
+  name.className="n";
+  name.textContent=x.label+" ("+x.d+")";
+  amount.textContent=x.amount+" "+(x.kind==="water"?"L":x.kind);
+  del.className="x";
+  del.textContent="✕";
+  del.setAttribute("aria-label","Erase this usage entry");
+  del.title="Erase this entry";
+  del.onclick=()=>{
+   if(!confirm("Erase only this usage entry?"))return;
+   const index=S.log.indexOf(x);
+   if(index!==-1)S.log.splice(index,1);
+   save();renderLog();
+  };
+  li.append(emoji,name,amount,del);
+  ul.append(li);
+ });
+}
+
+// LANGUAGE
+$("lang").innerHTML=Object.keys(L).map(c=>`<option value="${c}">${L[c][0]}</option>`).join("");
+$("lang").value=S.lang;
+$("lang").onchange=e=>{S.lang=e.target.value;save();texts()};
+
+// RESTORE SAVED VALUES
+["inc","bal","fix","mem"].forEach(k=>{
+ if(S[k]!==undefined)$(k).value=S[k];
+});
+if(S.key)$("key").value=S.key;
+if(S.plan)$("plan").hidden=false;
+
+// INDIVIDUAL ERASE BUTTONS
+document.querySelectorAll("[data-clear]").forEach(button=>{
+ button.addEventListener("click",()=>{
+  const key=button.dataset.clear;
+  const names={
+   inc:"monthly income",
+   bal:"current balance",
+   fix:"fixed bills",
+   mem:"family members"
+  };
+  if(!confirm("Erase only your "+names[key]+"? All your other saved information will remain unchanged."))return;
+
+  // Clear only the selected field
+  if(key==="mem"){
+   S.mem=4;
+   $(key).value=4;
+  }else{
+   delete S[key];
+   $(key).value="";
+  }
+
+  save();
+
+  // Update the budget display without deleting other information
+  if(S.plan)plan();
+
+  $("eraseStatus").textContent="✓ Only "+names[key]+" has been erased.";
+  $("eraseStatus").style.animation="none";
+  void $("eraseStatus").offsetWidth;
+  $("eraseStatus").style.animation="fadeUp .5s ease";
+ });
+});
+
+// MAKE BUDGET
+$("make").onclick=()=>{
+ ["inc","bal","fix","mem"].forEach(k=>{S[k]=$(k).value});
+ S.plan=true;
+ save();
+ plan();
+ $("eraseStatus").textContent="";
+};
+
+// ADD EXPENSE
+$("addspend").onclick=()=>{
+ const amount=+$("amt").value||0;
+ if(amount<=0)return;
+ S.spent+=amount;
+ $("amt").value="";
+ save();
+ plan();
+};
+
+// ESTIMATE AND SAVE
+$("est").onclick=async()=>{
+ const text=$("txt").value.trim();
+ if(!text)return;
+ const btn=$("est");
+ btn.disabled=true;
+ let items=[];
+ const key=$("key").value.trim();
+ try{
+  items=key?await estimateAI(text,key,S.lang):estimateLocal(text);
+ }catch(e){
+  items=estimateLocal(text);
+ }
+ if(!Array.isArray(items))items=[];
+ if(!items.length)items=estimateLocal(text);
+ items.forEach(i=>{
+  if(typeof i.amount==="number"&&Number.isFinite(i.amount)){
+   S.log.push({...i,d:today()});
+  }
+ });
+ $("txt").value="";
+ save();
+ renderLog();
+ btn.disabled=false;
+};
+
+// SAVE API KEY WHEN CHANGED
+$("key").addEventListener("change",()=>{
+ S.key=$("key").value.trim();
+ save();
+});
+
+// INITIALIZE
+texts();
+</script>
+</body>
+</html>
